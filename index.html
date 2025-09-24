@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>USCIS Fee Calculator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 30px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .search-box {
+            margin-bottom: 30px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.2s ease;
+            background: white;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+        }
+
+        .search-box input::placeholder {
+            color: #9ca3af;
+        }
+
+        .dropdown-container {
+            position: relative;
+            margin-bottom: 30px;
+            z-index: 1000;
+        }
+
+        .dropdown-header {
+            background: white;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            padding: 12px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            min-height: 48px;
+        }
+
+        .dropdown-header:hover {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.15);
+        }
+
+        .dropdown-header.active {
+            border-color: #667eea;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.2);
+            border-bottom-left-radius: 0;
+            border-bottom-right-radius: 0;
+            z-index: 10001;
+            position: relative;
+        }
+
+        .dropdown-text {
+            font-weight: 400;
+            color: #6b7280;
+            font-size: 0.95rem;
+        }
+
+        .dropdown-text.placeholder {
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        .dropdown-arrow {
+            color: #9ca3af;
+            font-size: 0.7rem;
+            transition: transform 0.2s ease;
+        }
+
+        .dropdown-header.active .dropdown-arrow {
+            transform: rotate(180deg);
+            color: #667eea;
+        }
+
+        .form-list {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #667eea;
+            border-top: none;
+            border-radius: 0 0 8px 8px;
+            background: white;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            z-index: 9999;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-5px);
+            transition: all 0.2s ease;
+        }
+
+        .form-list.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .form-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f3f4f6;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+        }
+
+        .form-item:hover {
+            background: #f8fafc;
+            color: #374151;
+        }
+
+        .form-item:last-child {
+            border-bottom: none;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .form-item.active {
+            background: #e0f2fe;
+            color: #0369a1;
+            border-left: 3px solid #0ea5e9;
+        }
+
+        .form-item.active:hover {
+            background: #bae6fd;
+        }
+
+        .form-name {
+            font-weight: 400;
+            font-size: 0.9rem;
+            color: #374151;
+        }
+
+        .form-code {
+            background: #f1f5f9;
+            color: #64748b;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            border: 1px solid #e2e8f0;
+            transition: all 0.2s ease;
+        }
+
+        .form-item:hover .form-code {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .form-item.active .form-code {
+            background: #0ea5e9;
+            color: white;
+            border-color: #0284c7;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .fee-table-container {
+            margin-top: 30px;
+        }
+
+        .fee-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .fee-table th,
+        .fee-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .fee-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .fee-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .fee-table tbody tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .fee-table tbody tr:nth-child(odd) {
+            background: white;
+        }
+
+        .fee-table tbody tr:hover {
+            background: #e3f2fd !important;
+            transform: scale(1.01);
+        }
+
+        /* Estilos específicos para tabelas da USCIS */
+        .form-fee-body table,
+        .fee-table-container table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            border: 2px solid #e5e7eb;
+        }
+
+        .form-fee-body table th,
+        .fee-table-container table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-weight: 600;
+            color: white;
+            padding: 18px 20px;
+            text-align: left;
+            border: none;
+            border-bottom: 2px solid #4f46e5;
+            border-right: 1px solid rgba(255,255,255,0.2);
+            font-size: 1rem;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+
+        .form-fee-body table th:last-child,
+        .fee-table-container table th:last-child {
+            border-right: none;
+        }
+
+        .form-fee-body table th:first-child,
+        .fee-table-container table th:first-child {
+            border-top-left-radius: 8px;
+        }
+
+        .form-fee-body table th:last-child,
+        .fee-table-container table th:last-child {
+            border-top-right-radius: 8px;
+        }
+
+        .form-fee-body table td,
+        .fee-table-container table td {
+            padding: 16px 20px;
+            text-align: left;
+            border: none;
+            border-bottom: 1px solid #e5e7eb;
+            border-right: 1px solid #f3f4f6;
+            color: #495057;
+            font-size: 0.95rem;
+            line-height: 1.5;
+            vertical-align: top;
+            transition: all 0.2s ease;
+        }
+
+        .form-fee-body table td:last-child,
+        .fee-table-container table td:last-child {
+            border-right: none;
+        }
+
+        .form-fee-body table td:last-child,
+        .fee-table-container table td:last-child {
+            font-weight: bold;
+            color: #28a745;
+            font-size: 1.1rem;
+            text-align: right;
+            background: linear-gradient(90deg, rgba(40, 167, 69, 0.05) 0%, rgba(40, 167, 69, 0.1) 100%);
+        }
+
+        .form-fee-body table tr:nth-child(even) td,
+        .fee-table-container table tr:nth-child(even) td {
+            background: #f8f9fa;
+        }
+
+        .form-fee-body table tr:nth-child(odd) td,
+        .fee-table-container table tr:nth-child(odd) td {
+            background: white;
+        }
+
+        .form-fee-body table tr:hover td,
+        .fee-table-container table tr:hover td {
+            background: linear-gradient(90deg, rgba(102, 126, 234, 0.05) 0%, rgba(102, 126, 234, 0.1) 100%) !important;
+            border-bottom-color: #d1d5db;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: all 0.3s ease;
+        }
+
+        .form-fee-body table tr:hover td:last-child,
+        .fee-table-container table tr:hover td:last-child {
+            background: linear-gradient(90deg, rgba(40, 167, 69, 0.1) 0%, rgba(40, 167, 69, 0.2) 100%);
+        }
+
+        .form-fee-body table tr:last-child td,
+        .fee-table-container table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .form-fee-body table tr:last-child td:first-child,
+        .fee-table-container table tr:last-child td:first-child {
+            border-bottom-left-radius: 8px;
+        }
+
+        .form-fee-body table tr:last-child td:last-child,
+        .fee-table-container table tr:last-child td:last-child {
+            border-bottom-right-radius: 8px;
+        }
+
+        /* Efeitos extras para melhorar a aparência */
+        .form-fee-body table td:first-child,
+        .fee-table-container table td:first-child {
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .form-fee-body table td:last-child,
+        .fee-table-container table td:last-child {
+            position: relative;
+        }
+
+        .form-fee-body table td:last-child::before,
+        .fee-table-container table td:last-child::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, #28a745 0%, #20c997 100%);
+            border-radius: 0 2px 2px 0;
+        }
+
+        /* Animação de entrada */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .form-fee-body table {
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        /* Melhorar responsividade */
+        @media (max-width: 768px) {
+            .form-fee-body table th,
+            .form-fee-body table td {
+                padding: 12px 15px;
+                font-size: 0.9rem;
+            }
+            
+            .form-fee-body table th {
+                font-size: 0.85rem;
+                padding: 15px;
+            }
+        }
+
+        .fee-amount {
+            font-weight: bold;
+            color: #28a745;
+            font-size: 1.1rem;
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .scrollbar-custom {
+            scrollbar-width: thin;
+            scrollbar-color: #667eea #f1f1f1;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 4px;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 4px;
+        }
+
+        .scrollbar-custom::-webkit-scrollbar-thumb:hover {
+            background: #5a6fd8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>USCIS Fee Calculator</h1>
+            <p>Selecione um formulário para visualizar as taxas aplicáveis</p>
+        </div>
+        
+        <div class="content">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Pesquisar formulários...">
+            </div>
+            
+            <div class="dropdown-container">
+                <div class="dropdown-header" id="dropdownHeader">
+                    <span class="dropdown-text">Selecione um formulário</span>
+                    <span class="dropdown-arrow">▼</span>
+                </div>
+                <div class="form-list scrollbar-custom" id="formList">
+                    <!-- Lista será populada via JavaScript -->
+                </div>
+            </div>
+            
+            <div id="loadingIndicator" class="loading hidden">
+                <p>Carregando informações de taxa...</p>
+            </div>
+            
+            <div id="feeTableContainer" class="fee-table-container hidden">
+                <div id="feeTableContent">
+                    <!-- Conteúdo da tabela será inserido aqui -->
+                </div>
+            </div>
+            
+            <div id="errorMessage" class="error-message hidden">
+                <p>Erro ao carregar as informações de taxa.</p>
+                <button onclick="retryLoadFeeData()" style="margin-top: 10px; padding: 8px 16px; background: #dc3545; color: white; border: none; border-radius: 5px; cursor: pointer;">
+                    Tentar Novamente
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const forms = [
+            { id: '97241', name: 'USCIS Immigrant Fee', code: 'USCIS', description: 'Taxa para processamento de documentos de imigração' },
+            { id: '97242', name: 'Claimant under INA 289, American Indian Born in Canada', code: 'INA 289' },
+            { id: '97243', name: 'AR-11, Alien\'s Change of Address Card', code: 'AR-11' },
+            { id: '97575', name: 'EB-5 Integrity Fund Fee', code: 'EB-5' },
+            { id: '97244', name: 'EOIR-29, Notice of Appeal to the Board of Immigration Appeals from a Decision of a DHS Officer', code: 'EOIR-29' },
+            { id: '98435', name: 'EOIR-40, Application for Suspension of Deportation', code: 'EOIR-40' },
+            { id: '98437', name: 'EOIR-42A, Application for Cancellation of Removal for Certain Permanent Residents', code: 'EOIR-42A' },
+            { id: '98438', name: 'EOIR-42B, Application for Cancellation of Removal and Adjustment of Status for Certain Nonpermanent Residents', code: 'EOIR-42B' },
+            { id: '97245', name: 'G-28, Notice of Entry of Appearance as Attorney or Accredited Representative', code: 'G-28' },
+            { id: '97246', name: 'G-28I, Notice of Entry of Appearance as Attorney in Matters Outside the Geographical Confines of the United States', code: 'G-28I' },
+            { id: '97247', name: 'G-325A, Biographic Information (for Deferred Action)', code: 'G-325A' },
+            { id: '99127', name: 'G-325R, Biographic Information Registration', code: 'G-325R' },
+            { id: '97248', name: 'G-639, Freedom of Information/Privacy Act Request', code: 'G-639' },
+            { id: '97249', name: 'G-845, Verification Request', code: 'G-845' },
+            { id: '97250', name: 'G-845 Supplement, Verification Request', code: 'G-845 Suppl' },
+            { id: '97251', name: 'G-884, Request for the Return of Original Documents', code: 'G-884' },
+            { id: '97252', name: 'G-1041, Genealogy Index Search Request', code: 'G-1041' },
+            { id: '97253', name: 'G-1041A, Genealogy Records Request', code: 'G-1041A' },
+            { id: '97254', name: 'G-1145, e-Notification of Application/Petition Acceptance', code: 'G-1145' },
+            { id: '97255', name: 'G-1450, Authorization for Credit Card Transactions', code: 'G-1450' },
+            { id: '97256', name: 'G-1566, Request for a Certificate of Non-Existence', code: 'G-1566' },
+            { id: '99832', name: 'G-1650, Authorization for ACH Transactions', code: 'G-1650' },
+            { id: '97257', name: 'H-1B Registration Tool', code: 'H-1B' },
+            { id: '97258', name: 'I-9, Employment Eligibility Verification', code: 'I-9' },
+            { id: '97259', name: 'I-90, Application to Replace Permanent Resident Card', code: 'I-90' },
+            { id: '97260', name: 'I-102, Application for Replacement/Initial Nonimmigrant Arrival-Departure Document', code: 'I-102' },
+            { id: '97261', name: 'I-129, Petition for a Nonimmigrant Worker', code: 'I-129' },
+            { id: '97262', name: 'I-129, Petition for a Nonimmigrant Worker - H-2A Petitions', code: 'I-129 H-2A' },
+            { id: '97263', name: 'I-129, Petition for a Nonimmigrant Worker – H-2B Petitions', code: 'I-129 H-2B' },
+            { id: '97264', name: 'I-129, Petition for a Nonimmigrant Worker – H-1B and H-1B1 Petitions', code: 'I-129 H-1B' },
+            { id: '97265', name: 'I-129, Petition for a Nonimmigrant Worker – L and L-1 Petitions', code: 'I-129 L' },
+            { id: '97266', name: 'I-129CW, Petition for a CNMI-Only Nonimmigrant Transitional Worker', code: 'I-129CW' },
+            { id: '97267', name: 'I-129CWR, Semiannual Report for CW-1 Employers', code: 'I-129CWR' },
+            { id: '97268', name: 'I-129F, Petition for Alien Fiancé(e)', code: 'I-129F' },
+            { id: '97269', name: 'I-129S, Nonimmigrant Petition Based on Blanket L Petition', code: 'I-129S' },
+            { id: '97270', name: 'I-130, Petition for Alien Relative', code: 'I-130' },
+            { id: '99064', name: 'I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records – Reentry Permit', code: 'I-131 Reentry' },
+            { id: '99065', name: 'I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records – Refugee Travel Document', code: 'I-131 Refugee' },
+            { id: '99066', name: 'I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records – TPS Travel Authorization Document', code: 'I-131 TPS' },
+            { id: '99067', name: 'I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records – Advance Parole Document', code: 'I-131 Advance' },
+            { id: '99068', name: 'I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records – Advance Permission to Travel for CMNI Long-Term Residents', code: 'I-131 CMNI' },
+            { id: '99069', name: 'I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records – Initial Parole Document (from outside the U.S.)', code: 'I-131 Initial' },
+            { id: '99070', name: 'I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records – Initial Parole In Place', code: 'I-131 In Place' },
+            { id: '99071', name: 'I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records – Arrival/Departure Record for Re-parole', code: 'I-131 Re-parole' },
+            { id: '99072', name: 'I-131, Application for Travel Documents, Parole Documents, and Arrival/Departure Records – General Fee Exemptions', code: 'I-131 Exemptions' },
+            { id: '97272', name: 'I-131A, Application for Carrier Documentation', code: 'I-131A' },
+            { id: '97273', name: 'I-134, Declaration of Financial Support', code: 'I-134' },
+            { id: '97275', name: 'I-140, Immigrant Petition for Alien Workers', code: 'I-140' },
+            { id: '97276', name: 'I-191, Application for Relief Under Former Section 212(c) of the Immigration and Nationality Act (INA)', code: 'I-191' },
+            { id: '97277', name: 'I-192, Application for Advance Permission to Enter as a Nonimmigrant', code: 'I-192' },
+            { id: '97278', name: 'I-193, Application for Waiver of Passport and/or Visa', code: 'I-193' },
+            { id: '97279', name: 'I-212, Application for Permission to Reapply for Admission Into the United States After Deportation or Removal', code: 'I-212' },
+            { id: '97280', name: 'I-290B, Notice of Appeal or Motion', code: 'I-290B' },
+            { id: '97281', name: 'I-356, Request for Cancellation of Public Charge Bond', code: 'I-356' },
+            { id: '97282', name: 'I-360, Petition for Amerasian, Widow(er), or Special Immigrant', code: 'I-360' },
+            { id: '97283', name: 'I-361, Affidavit of Financial Support and Intent to Petition for Legal Custody for Public Law 97-359 Amerasian', code: 'I-361' },
+            { id: '97284', name: 'I-363, Request to Enforce Affidavit of Financial Support and Intent to Petition for Custody for Public Law 97-359 Amerasian', code: 'I-363' },
+            { id: '97285', name: 'I-407, Record of Abandonment of Lawful Permanent Resident Status', code: 'I-407' },
+            { id: '97286', name: 'I-485, Application to Register Permanent Residence or Adjust Status', code: 'I-485' },
+            { id: '97287', name: 'I-485A, Supplement A to Form I-485, Adjustment of Status Under Section 245(i)', code: 'I-485A' },
+            { id: '97288', name: 'I-485J, Confirmation of Valid Job Offer or Request for Job Portability Under INA Section 204(j)', code: 'I-485J' },
+            { id: '97289', name: 'I-508, Waiver of Certain Rights, Privileges, Exemptions, and Immunities', code: 'I-508' },
+            { id: '97290', name: 'I-526, Immigrant Petition by Standalone Investor', code: 'I-526' },
+            { id: '97291', name: 'I-526E, Immigrant Petition by Regional Center Investor', code: 'I-526E' },
+            { id: '97292', name: 'I-539, Application to Extend/Change Nonimmigrant Status', code: 'I-539' },
+            { id: '97293', name: 'I-566, Interagency Record of Request - A, G, or NATO Dependent Employment Authorization or Change/Adjustment To/From A, G, or NATO Status', code: 'I-566' },
+            { id: '97294', name: 'I-589, Application for Asylum and for Withholding of Removal', code: 'I-589' },
+            { id: '97295', name: 'I-590, Registration for Classification as a Refugee', code: 'I-590' },
+            { id: '97296', name: 'I-600, Petition to Classify Orphan as an Immediate Relative', code: 'I-600' },
+            { id: '97297', name: 'I-600A, Application for Advance Processing of an Orphan Petition', code: 'I-600A' },
+            { id: '97298', name: 'I-600A/I-600, Supplement 1 Listing of Adult Member of the Household', code: 'I-600A/I-600 Suppl 1' },
+            { id: '97299', name: 'I-600A/I-600, Supplement 2 Consent to Disclose Information', code: 'I-600A/I-600 Suppl 2' },
+            { id: '97300', name: 'I-600A/I-600, Supplement 3 Request for Action on Approved Form I-600A/I-600', code: 'I-600A/I-600 Suppl 3' },
+            { id: '97301', name: 'I-601, Application for Waiver of Grounds of Inadmissibility', code: 'I-601' },
+            { id: '97302', name: 'I-601A, Application for Provisional Unlawful Presence Waiver', code: 'I-601A' },
+            { id: '97303', name: 'I-602, Application by Refugee for Waiver of Inadmissibility Grounds', code: 'I-602' },
+            { id: '97304', name: 'I-612, Application for Waiver of the Foreign Residence Requirement (Under Section 212(e) of the INA, as Amended)', code: 'I-612' },
+            { id: '97305', name: 'I-687, Application for Status as a Temporary Resident Under Section 245A of the INA', code: 'I-687' },
+            { id: '97306', name: 'I-690, Application for Waiver of Grounds of Inadmissibility Under Sections 245A or 210 of the Immigration and Nationality Act', code: 'I-690' },
+            { id: '97307', name: 'I-693, Report of Immigration Medical Examination and Vaccination Record', code: 'I-693' },
+            { id: '97308', name: 'I-694, Notice of Appeal of Decision Under Section 210 or 245A of the Immigration and Nationality Act', code: 'I-694' },
+            { id: '97309', name: 'I-698, Application to Adjust Status From Temporary to Permanent Resident (Under Section 245A of the INA)', code: 'I-698' },
+            { id: '97310', name: 'I-730, Refugee/Asylee Relative Petition', code: 'I-730' },
+            { id: '97311', name: 'I-751, Petition to Remove Conditions on Residence', code: 'I-751' },
+            { id: '97312', name: 'I-765, Application for Employment Authorization', code: 'I-765' },
+            { id: '97313', name: 'I-765V, Application for Employment Authorization for Abused Nonimmigrant Spouse', code: 'I-765V' },
+            { id: '97314', name: 'I-800, Petition to Classify Convention Adoptee as an Immediate Relative', code: 'I-800' },
+            { id: '97315', name: 'I-800, Supplement 1 Consent to Disclose Information', code: 'I-800 Suppl 1' },
+            { id: '97316', name: 'I-800A, Application for Determination of Suitability to Adopt a Child from a Convention Country', code: 'I-800A' },
+            { id: '97317', name: 'I-800A, Supplement 1 Listing of Adult Member of the Household', code: 'I-800A Suppl 1' },
+            { id: '97318', name: 'I-800A, Supplement 2 Consent to Disclose Information', code: 'I-800A Suppl 2' },
+            { id: '97319', name: 'I-800A, Supplement 3 Request for Action on Approved Form I-800A', code: 'I-800A Suppl 3' },
+            { id: '97320', name: 'I-817, Application for Family Unity Benefits', code: 'I-817' },
+            { id: '97321', name: 'I-821, Application for Temporary Protected Status', code: 'I-821' },
+            { id: '97322', name: 'I-821D, Consideration of Deferred Action for Childhood Arrivals', code: 'I-821D' },
+            { id: '97323', name: 'I-824, Application for Action on an Approved Application or Petition', code: 'I-824' },
+            { id: '97324', name: 'I-829, Petition by Investor to Remove Conditions on Permanent Resident Status', code: 'I-829' },
+            { id: '97325', name: 'I-854, Inter-Agency Alien Witness and Informant Record', code: 'I-854' },
+            { id: '97326', name: 'I-864, Affidavit of Support Under Section 213A of the INA', code: 'I-864' },
+            { id: '97327', name: 'I-864A, Contract Between Sponsor and Household Member', code: 'I-864A' },
+            { id: '97328', name: 'I-864EZ, Affidavit of Support Under Section 213A of the INA', code: 'I-864EZ' },
+            { id: '97330', name: 'I-865, Sponsor\'s Notice of Change of Address', code: 'I-865' },
+            { id: '97331', name: 'I-881, Application for Suspension of Deportation or Special Rule Cancellation of Removal (Pursuant to Section 203 of Public Law 105-100 (NACARA))', code: 'I-881' },
+            { id: '97332', name: 'I-905, Application for Authorization to Issue Certification for Health Care Workers', code: 'I-905' },
+            { id: '97333', name: 'I-907, Request for Premium Processing Service', code: 'I-907' },
+            { id: '97334', name: 'I-910, Application for Civil Surgeon Designation', code: 'I-910' },
+            { id: '97335', name: 'I-912, Request for Fee Waiver', code: 'I-912' },
+            { id: '97336', name: 'I-914, Application for T Nonimmigrant Status', code: 'I-914' },
+            { id: '97337', name: 'I-914, Supplement A, Application for Family Member of a T-1 Recipient', code: 'I-914 Suppl A' },
+            { id: '97338', name: 'I-914, Supplement B, Declaration of Law Enforcement Officer for Victim of Trafficking in Persons', code: 'I-914 Suppl B' },
+            { id: '97339', name: 'I-918, Petition for U Nonimmigrant Status', code: 'I-918' },
+            { id: '97340', name: 'I-918, Supplement A, Petition for Qualifying Family Member of U-1 Recipient', code: 'I-918 Suppl A' },
+            { id: '97341', name: 'I-918, Supplement B, U Nonimmigrant Status Certification', code: 'I-918 Suppl B' },
+            { id: '97342', name: 'I-929, Petition for Qualifying Family Member of a U-1 Nonimmigrant', code: 'I-929' },
+            { id: '97343', name: 'I-941, Application for Entrepreneur Parole', code: 'I-941' },
+            { id: '97344', name: 'I-945, Public Charge Bond', code: 'I-945' },
+            { id: '97345', name: 'I-956, Application for Regional Center Designation', code: 'I-956' },
+            { id: '97346', name: 'I-956F, Application for Approval of an Investment in a Commercial Enterprise', code: 'I-956F' },
+            { id: '97347', name: 'I-956G, Regional Center Annual Statement', code: 'I-956G' },
+            { id: '97348', name: 'I-956H, Bona Fides of Persons Involved with Regional Center Program', code: 'I-956H' },
+            { id: '97349', name: 'I-956K, Registration for Direct and Third-Party Promoters', code: 'I-956K' },
+            { id: '97350', name: 'N-300, Application to File Declaration of Intention', code: 'N-300' },
+            { id: '97351', name: 'N-336, Request for a Hearing on a Decision in Naturalization Proceedings Under Section 336', code: 'N-336' },
+            { id: '97352', name: 'N-400, Application for Naturalization', code: 'N-400' },
+            { id: '97353', name: 'N-426, Request for Certification of Military or Naval Service', code: 'N-426' },
+            { id: '97354', name: 'N-470, Application to Preserve Residence for Naturalization Purposes', code: 'N-470' },
+            { id: '97355', name: 'N-565, Application for Replacement Naturalization/Citizenship Document', code: 'N-565' },
+            { id: '97356', name: 'N-600, Application for Certificate of Citizenship', code: 'N-600' },
+            { id: '97357', name: 'N-600K, Application for Citizenship and Issuance of Certificate Under Section 322', code: 'N-600K' },
+            { id: '97358', name: 'N-644, Application for Posthumous Citizenship', code: 'N-644' },
+            { id: '97359', name: 'N-648, Medical Certification for Disability Exceptions', code: 'N-648' }
+        ];
+
+        let filteredForms = [...forms];
+        let currentSelectedForm = null;
+
+        function renderFormList() {
+            const formList = document.getElementById('formList');
+            formList.innerHTML = '';
+            
+            filteredForms.forEach(form => {
+                const formItem = document.createElement('div');
+                formItem.className = 'form-item';
+                formItem.innerHTML = `
+                    <span class="form-name">${form.name}</span>
+                    <span class="form-code">${form.code}</span>
+                `;
+                
+                formItem.addEventListener('click', () => selectForm(form));
+                formList.appendChild(formItem);
+            });
+        }
+
+        function selectForm(form) {
+            currentSelectedForm = form;
+            
+            document.querySelectorAll('.form-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            
+            event.currentTarget.classList.add('active');
+            
+            // Atualizar o texto do dropdown
+            const dropdownText = document.querySelector('.dropdown-text');
+            dropdownText.textContent = `${form.code} - ${form.name}`;
+            dropdownText.classList.remove('placeholder');
+            
+            // Fechar o dropdown
+            toggleDropdown();
+            
+            loadFeeData(form.id);
+        }
+
+        function toggleDropdown() {
+            const dropdownHeader = document.getElementById('dropdownHeader');
+            const formList = document.getElementById('formList');
+            
+            dropdownHeader.classList.toggle('active');
+            formList.classList.toggle('show');
+        }
+
+        async function loadFeeData(formId) {
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const feeTableContainer = document.getElementById('feeTableContainer');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            loadingIndicator.classList.remove('hidden');
+            feeTableContainer.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+            
+            try {
+                // Tentar múltiplas abordagens para contornar CORS
+                const urls = [
+                    `https://api.allorigins.win/get?url=${encodeURIComponent(`https://www.uscis.gov/feecalculator?topic_id=${formId}`)}`,
+                    `https://corsproxy.io/?${encodeURIComponent(`https://www.uscis.gov/feecalculator?topic_id=${formId}`)}`,
+                    `https://thingproxy.freeboard.io/fetch/${encodeURIComponent(`https://www.uscis.gov/feecalculator?topic_id=${formId}`)}`,
+                    `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(`https://www.uscis.gov/feecalculator?topic_id=${formId}`)}`
+                ];
+                
+                let html = null;
+                let lastError = null;
+                
+                for (const url of urls) {
+                    try {
+                        const response = await fetch(url, {
+                            method: 'GET',
+                            headers: {
+                                'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+                                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+                            }
+                        });
+                        
+                        if (url.includes('allorigins.win')) {
+                            const data = await response.json();
+                            html = data.contents;
+                        } else if (url.includes('thingproxy.freeboard.io') || url.includes('api.codetabs.com')) {
+                            html = await response.text();
+                        } else {
+                            html = await response.text();
+                        }
+                        
+                        console.log(`Proxy ${url} retornou:`, html.substring(0, 200) + '...');
+                        
+                        // Verificar se é HTML válido da USCIS
+                        if (html && html.includes('uscis.gov') && html.includes('form-fee-body')) {
+                            console.log('HTML válido da USCIS encontrado!');
+                            break;
+                        } else if (html && html.includes('uscis.gov') && html.includes('table')) {
+                            console.log('HTML da USCIS com tabela encontrado!');
+                            break;
+                        }
+                    } catch (error) {
+                        lastError = error;
+                        console.warn(`Falha com proxy ${url}:`, error);
+                        continue;
+                    }
+                }
+                
+                if (!html) {
+                    // Tentar requisição direta para mostrar o erro real
+                    try {
+                        console.log('Tentando requisição direta...');
+                        const directResponse = await fetch(`https://www.uscis.gov/feecalculator?topic_id=${formId}`);
+                        const directHtml = await directResponse.text();
+                        console.log('Resposta direta:', directHtml.substring(0, 500));
+                        
+                        if (directHtml.includes('form-fee-body')) {
+                            html = directHtml;
+                        } else {
+                            throw new Error('Requisição direta bloqueada por CORS');
+                        }
+                    } catch (directError) {
+                        console.log('Erro CORS esperado:', directError.message);
+                        throw lastError || new Error('Não foi possível acessar os dados via proxy');
+                    }
+                }
+                
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                console.log('HTML recebido:', html.substring(0, 1000) + '...');
+                console.log('Procurando por .form-fee-body...');
+                
+                // Buscar pela tabela de taxas diretamente
+                console.log('Procurando por tabela de taxas...');
+                
+                // Primeiro tentar encontrar .form-fee-body
+                let feeBody = doc.querySelector('.form-fee-body');
+                let table = null;
+                
+                if (feeBody) {
+                    console.log('Elemento .form-fee-body encontrado!');
+                    table = feeBody.querySelector('table');
+                } else {
+                    console.log('Elemento .form-fee-body NÃO encontrado, procurando tabela diretamente...');
+                    
+                    // Procurar por qualquer tabela que contenha valores monetários
+                    const tables = doc.querySelectorAll('table');
+                    console.log(`Encontradas ${tables.length} tabelas na página`);
+                    
+                    for (let i = 0; i < tables.length; i++) {
+                        const tableContent = tables[i].innerHTML;
+                        console.log(`Tabela ${i + 1}:`, tableContent.substring(0, 200) + '...');
+                        
+                        if (tableContent.includes('$') && 
+                            (tableContent.includes('Filing Category') || 
+                             tableContent.includes('Paper Filing Fee') ||
+                             tableContent.includes('Lawful Permanent Resident'))) {
+                            table = tables[i];
+                            console.log('Tabela de taxas encontrada!');
+                            break;
+                        }
+                    }
+                }
+                
+                if (table) {
+                    console.log('Tabela encontrada:', table.innerHTML.substring(0, 500) + '...');
+                    
+                    const styledTable = `
+                        <div style="background: white; border-radius: 15px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.15); margin: 20px 0;">
+                            <div style="background: linear-gradient(135deg, #28a745 0%, #20c997 100%); color: white; padding: 25px; text-align: center;">
+                                <h3 style="margin: 0; font-size: 1.5rem; font-weight: 700; text-shadow: 0 2px 4px rgba(0,0,0,0.3);">💰 Taxas Oficiais - ${currentSelectedForm?.code}</h3>
+                                <p style="margin: 8px 0 0 0; opacity: 0.95; font-size: 1rem; font-weight: 300;">Informações atualizadas da USCIS</p>
+                            </div>
+                            <div style="padding: 25px; background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);">
+                                <div style="overflow-x: auto; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+                                    ${table.outerHTML}
+                                </div>
+                            </div>
+                            <div style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); padding: 20px; text-align: center; border-top: 1px solid #dee2e6;">
+                                <div style="display: flex; align-items: center; justify-content: center; gap: 15px; flex-wrap: wrap;">
+                                    <div style="display: flex; align-items: center; gap: 8px; color: #6c757d; font-size: 0.9rem;">
+                                        <span style="background: #667eea; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">📅</span>
+                                        <span>Última atualização: ${new Date().toLocaleDateString('pt-BR')}</span>
+                                    </div>
+                                    <div style="width: 1px; height: 20px; background: #dee2e6;"></div>
+                                    <a href="https://www.uscis.gov/feecalculator?topic_id=${formId}" target="_blank" 
+                                       style="display: flex; align-items: center; gap: 8px; color: #667eea; text-decoration: none; font-weight: 500; padding: 8px 16px; border-radius: 20px; background: rgba(102, 126, 234, 0.1); transition: all 0.3s ease;">
+                                        <span style="background: #667eea; color: white; padding: 4px 8px; border-radius: 12px; font-size: 0.8rem;">🔗</span>
+                                        <span>Ver na USCIS</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    document.getElementById('feeTableContent').innerHTML = styledTable;
+                    feeTableContainer.classList.remove('hidden');
+                } else {
+                    console.log('Nenhuma tabela de taxas encontrada');
+                    
+                    // Debug: mostrar elementos disponíveis
+                    const allElements = doc.querySelectorAll('*');
+                    console.log(`Total de elementos na página: ${allElements.length}`);
+                    
+                    // Mostrar alguns elementos para debug
+                    const sampleElements = Array.from(allElements).slice(0, 20);
+                    sampleElements.forEach((el, index) => {
+                        console.log(`Elemento ${index + 1}:`, el.tagName, el.className, el.id);
+                    });
+                    
+                    // Fallback: mostrar informações básicas
+                    showFallbackContent(formId);
+                }
+                
+            } catch (error) {
+                console.error('Erro ao carregar dados:', error);
+                showFallbackContent(formId, true);
+            } finally {
+                loadingIndicator.classList.add('hidden');
+            }
+        }
+
+
+        function showFallbackContent(formId, isError = false) {
+            const feeTableContainer = document.getElementById('feeTableContainer');
+            const errorMessage = document.getElementById('errorMessage');
+            
+            const fallbackContent = `
+                <div style="padding: 30px; text-align: center; background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); border-radius: 10px;">
+                    <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);">
+                        <h3 style="color: #495057; margin-bottom: 15px;">${currentSelectedForm?.code} - ${currentSelectedForm?.name}</h3>
+                        
+                        <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                            <p style="color: #1976d2; font-weight: 500; margin-bottom: 10px;">
+                                📋 Informações do Formulário
+                            </p>
+                            <p style="color: #666; font-size: 0.95rem;">
+                                ${currentSelectedForm?.description || 'Formulário oficial da USCIS para processos de imigração.'}
+                            </p>
+                        </div>
+                        
+                        <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                            <p style="color: #856404; font-weight: 500; margin-bottom: 10px;">
+                                💰 Consultar Taxas Oficiais
+                            </p>
+                            <a href="https://www.uscis.gov/feecalculator?topic_id=${formId}" target="_blank" 
+                               style="display: inline-block; background: #667eea; color: white; padding: 12px 24px; 
+                                      text-decoration: none; border-radius: 25px; font-weight: 500; margin: 10px 0;
+                                      transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);">
+                                🧮 Abrir Calculadora USCIS
+                            </a>
+                        </div>
+                        
+                        ${isError ? `
+                            <div style="background: #f8d7da; padding: 15px; border-radius: 8px; margin: 20px 0;">
+                                <p style="color: #721c24; font-weight: 500; margin-bottom: 10px;">
+                                    ⚠️ Informação Importante
+                                </p>
+                                <p style="color: #721c24; font-size: 0.9rem;">
+                                    Devido a restrições de segurança (CORS), não foi possível carregar os dados automaticamente. 
+                                    Use o botão acima para acessar a calculadora oficial da USCIS.
+                                </p>
+                            </div>
+                        ` : ''}
+                        
+                        <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #dee2e6;">
+                            <p style="color: #6c757d; font-size: 0.85rem;">
+                                💡 Dica: As taxas podem variar dependendo do tipo de processo e situação específica.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('feeTableContent').innerHTML = fallbackContent;
+            feeTableContainer.classList.remove('hidden');
+            errorMessage.classList.add('hidden');
+        }
+
+        function filterForms(searchTerm) {
+            filteredForms = forms.filter(form => 
+                form.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                form.code.toLowerCase().includes(searchTerm.toLowerCase())
+            );
+            renderFormList();
+        }
+
+        function retryLoadFeeData() {
+            if (currentSelectedForm) {
+                loadFeeData(currentSelectedForm.id);
+            }
+        }
+
+        // Event listeners
+        document.getElementById('dropdownHeader').addEventListener('click', toggleDropdown);
+        
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            filterForms(e.target.value);
+            // Abrir dropdown quando pesquisar
+            if (e.target.value.length > 0) {
+                document.getElementById('dropdownHeader').classList.add('active');
+                document.getElementById('formList').classList.add('show');
+            }
+        });
+
+        // Fechar dropdown ao clicar fora
+        document.addEventListener('click', (e) => {
+            const dropdownContainer = document.querySelector('.dropdown-container');
+            if (!dropdownContainer.contains(e.target)) {
+                document.getElementById('dropdownHeader').classList.remove('active');
+                document.getElementById('formList').classList.remove('show');
+            }
+        });
+
+        // Inicializar dropdown com placeholder
+        document.querySelector('.dropdown-text').classList.add('placeholder');
+        
+        renderFormList();
+    </script>
+</body>
+</html>
